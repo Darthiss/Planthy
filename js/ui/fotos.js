@@ -119,7 +119,7 @@ on('photo-view', el => {
     const f = byId('photos', id);
     if (!f) return '<p class="empty">Esta foto ya no está.</p>';
     const plant = byId('plants', f.plantId);
-    return `<div class="viewer" data-photo-wrap><img data-photo="${esc(f.id)}" data-size="full" alt=""></div>
+    return `<div class="viewer" data-photo-wrap><img data-photo="${esc(f.id)}" data-size="full" alt=""><button class="icon-btn dark viewer-x" data-act="sheet-close" aria-label="Cerrar">${icon('x')}</button></div>
       <p class="muted center">${cap(fmtDay(f.date))} de ${parts(f.date)[0]}${f.by ? ` · ${esc(f.by)}` : ''}</p>
       <form class="form" data-change="photo-date" data-id="${esc(f.id)}"><label class="field"><span class="label">Fecha</span><input type="date" name="date" value="${f.date}" max="${today()}"></label></form>
       <div class="btns col">

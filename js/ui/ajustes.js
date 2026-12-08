@@ -13,7 +13,7 @@ import { refreshWeather } from '../weather.js';
 import { setAire } from './hoy.js';
 
 export const title = 'Ajustes';
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const AIRE_ICON = { apagado: 'off', frio: 'snow', calor: 'flame' };
 
 const row = (act, ic, label, value = '', extra = '') => `<button class="row" data-act="${act}" ${extra}>${icon(ic, 'lead')}<span class="grow">${label}</span><span class="val">${value}</span>${icon('chev', 'dim')}</button>`;

@@ -81,12 +81,52 @@ export function openSheet(render, opts = {}) {
   el.innerHTML = `<div class="scrim" data-act="sheet-close"></div>
     <section class="sheet ${opts.cls || ''}" role="dialog" aria-modal="true" tabindex="-1">${opts.full ? '' : '<button class="grab" data-act="sheet-close" aria-label="Cerrar"></button>'}<div class="sheet-body"></div></section>`;
   $('#sheets').appendChild(el);
+  if (!opts.full) dragToClose(el);
   const entry = { el, render, opts, focus: document.activeElement };
   stack.push(entry);
   paintSheet(entry);
   document.body.classList.add('has-sheet');
   requestAnimationFrame(() => { el.classList.add('open'); $('.sheet', el).focus({ preventScroll: true }); });
   return entry;
+}
+/** Deslizar hacia abajo para cerrar: desde la manija, o desde cualquier lado si el contenido está arriba de todo. */
+function dragToClose(el) {
+  const sheet = $('.sheet', el), body = $('.sheet-body', el), scrim = $('.scrim', el);
+  let x0 = 0, y0 = null, t0 = 0, dy = 0, dragging = false;
+  const reset = () => { sheet.style.transition = scrim.style.transition = ''; sheet.style.transform = scrim.style.opacity = ''; };
+  sheet.addEventListener('touchstart', e => {
+    y0 = null;
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, select')) return;
+    if (!e.target.closest('.grab') && body.scrollTop > 0) return;
+    ({ clientX: x0, clientY: y0 } = e.touches[0]);
+    t0 = Date.now(); dy = 0; dragging = false;
+  }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    const { clientX, clientY } = e.touches[0], d = clientY - y0;
+    if (!dragging) {
+      if (Math.abs(clientX - x0) < 8 && Math.abs(d) < 8) return;
+      // Para arriba o de costado es scroll normal, no cierre.
+      if (d <= 0 || Math.abs(clientX - x0) > d) { y0 = null; return; }
+      dragging = true;
+      sheet.style.transition = scrim.style.transition = 'none';
+    }
+    e.preventDefault();
+    dy = Math.max(0, d);
+    sheet.style.transform = `translateY(${dy}px)`;
+    scrim.style.opacity = String(Math.max(0, 1 - dy / sheet.offsetHeight));
+  }, { passive: false });
+  const end = e => {
+    if (y0 == null) return;
+    y0 = null;
+    if (!dragging) return;
+    e.preventDefault(); // que no salga el toque de la manija después del gesto
+    const fast = dy / Math.max(1, Date.now() - t0) > 0.6;
+    reset();
+    if (dy > Math.min(140, sheet.offsetHeight * 0.3) || (fast && dy > 30)) closeSheet();
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
 }
 export function updateSheet() { const top = stack[stack.length - 1]; if (top) paintSheet(top); }
 /** Repinta las hojas marcadas `live` cuando cambian los datos, salvo que se esté escribiendo en ellas. */
